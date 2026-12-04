@@ -159,7 +159,7 @@ export default {
   },
   mounted() {
     if (!this.productId) {
-      this.$router.push('/vendor/home');
+      this.$router.push('/vendor');
       return;
     }
     this.fetchProduct();
@@ -254,7 +254,7 @@ export default {
         });
 
         // 3. Redirect back to dashboard
-        this.$router.push('/vendor/home');
+        this.$router.push('/vendor');
 
       } catch (err) {
         console.error("Save Product Error:", err);
@@ -277,7 +277,7 @@ export default {
           headers: { Authorization: `Bearer ${token}` }
         });
         
-        this.$router.push('/vendor/home');
+        this.$router.push('/vendor');
       } catch (err) {
         console.error("Delete Product Error:", err);
         alert(err.response?.data?.error || 'Failed to delete product.');
