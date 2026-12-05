@@ -26,9 +26,9 @@ export default {
     // middleware: ['auth-guard'] 
   },
 
-  env: {
-    // FIXED: Pointing to your working link + /api
-    API_BASE_URL: process.env.API_BASE_URL || 'https://swiftgasserve-8883698e.up.railway.app/api'
+   env: {
+    API_BASE_URL: process.env.API_BASE_URL || 'https://swiftgasserve-8883698e.up.railway.app/api',
+    MAPBOX_ACCESS_TOKEN: process.env.MAPBOX_ACCESS_TOKEN
   },
 
   components: true,
