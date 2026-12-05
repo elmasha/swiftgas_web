@@ -11,8 +11,15 @@
           <button @click="getLocation" class="btn-refresh-loc" title="Refresh Location">↻</button>
         </div>
       </div>
-      <div class="search-bar">
-        <input type="text" placeholder="Search shops..." v-model="searchQuery" />
+
+      <!-- Search & Map Toggle -->
+      <div class="search-row">
+        <div class="search-bar">
+          <input type="text" placeholder="Search shops..." v-model="searchQuery" />
+        </div>
+        <button @click="showMap = !showMap" class="btn-toggle-view">
+          {{ showMap ? 'Hide Map' : 'Show Map' }}
+        </button>
       </div>
     </div>
 
@@ -38,34 +45,45 @@
       <button @click="getLocation" class="btn-retry">Refresh Location</button>
     </div>
 
-    <!-- Shops Grid -->
-    <div v-else class="shops-grid">
-      <div 
-        v-for="shop in filteredShops" 
-        :key="shop.id" 
-        class="shop-card" 
-        @click="goToShop(shop.id)"
-      >
-        <div class="card-top">
-          <div class="shop-avatar">{{ shop.shop_name.charAt(0) }}</div>
-          <div class="status-indicator" :class="{ 'is-open': shop.is_open }">
-            <span class="dot"></span> {{ shop.is_open ? 'Open' : 'Closed' }}
-          </div>
+    <!-- Main Content (Map + List) -->
+    <div v-else class="content-wrapper">
+      
+      <!-- The Map (conditionally rendered based on showMap) -->
+      <client-only v-if="showMap">
+        <div class="map-container-wrapper">
+          <ShopMap :shops="filteredShops" />
         </div>
-        
-        <div class="shop-info">
-          <h3>{{ shop.shop_name }}</h3>
-          <p class="address">{{ shop.address_text || 'Nairobi, Kenya' }}</p>
-        </div>
+      </client-only>
 
-        <div class="card-bottom">
-          <div class="distance-tag" v-if="shop.distance_km">
-            <span>🛵</span> {{ shop.distance_km }} km away
+      <!-- Shops Grid -->
+      <div class="shops-grid">
+        <div 
+          v-for="shop in filteredShops" 
+          :key="shop.id" 
+          class="shop-card" 
+          @click="goToShop(shop.id)"
+        >
+          <div class="card-top">
+            <div class="shop-avatar">{{ shop.shop_name.charAt(0) }}</div>
+            <div class="status-indicator" :class="{ 'is-open': shop.is_open }">
+              <span class="dot"></span> {{ shop.is_open ? 'Open' : 'Closed' }}
+            </div>
           </div>
-          <div class="distance-tag" v-else>
-            <span>📍</span> Nearby
+          
+          <div class="shop-info">
+            <h3>{{ shop.shop_name }}</h3>
+            <p class="address">{{ shop.address_text || 'Nairobi, Kenya' }}</p>
           </div>
-          <div class="arrow-btn">→</div>
+
+          <div class="card-bottom">
+            <div class="distance-tag" v-if="shop.distance_km">
+              <span>🛵</span> {{ shop.distance_km }} km away
+            </div>
+            <div class="distance-tag" v-else>
+              <span>📍</span> Nearby
+            </div>
+            <div class="arrow-btn">→</div>
+          </div>
         </div>
       </div>
     </div>
@@ -73,18 +91,24 @@
 </template>
 
 <script>
+import ShopMap from '@/components/ShopMap.vue';
+
 export default {
   layout: 'customer',
+  components: {
+    ShopMap
+  },
   data() {
     return {
       shops: [],
       loading: true,
       locating: true,
       error: null,
-      lat: -1.286389, // Default Nairobi
+      lat: -1.286389,
       lng: 36.817223,
       address: '',
-      searchQuery: ''
+      searchQuery: '',
+      showMap: true // Set to true by default so they see it first
     }
   },
   computed: {
@@ -105,7 +129,7 @@ export default {
       this.loading = true;
       this.locating = true;
       this.error = null;
-      this.shops = []; // Clear old shops while fetching
+      this.shops = [];
 
       if (!navigator.geolocation) {
         this.error = "Geolocation is not supported by your browser.";
@@ -120,7 +144,6 @@ export default {
           this.lng = position.coords.longitude;
           this.locating = false;
           
-          // Reverse geocoding for display
           try {
             const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${this.lat}&lon=${this.lng}`);
             const data = await res.json();
@@ -135,7 +158,7 @@ export default {
           console.error(error);
           this.error = "Location permission denied. Using default Nairobi center.";
           this.locating = false;
-          this.fetchShops(); // Fetch using default coords
+          this.fetchShops();
         },
         { timeout: 10000, maximumAge: 60000 }
       );
@@ -176,7 +199,7 @@ export default {
 .customer-home { max-width: 1000px; margin: 0 auto; padding-bottom: 40px; }
 
 /* Header & Search */
-.header { margin-bottom: 32px; }
+.header { margin-bottom: 24px; }
 .header-content { margin-bottom: 20px; }
 .header h1 { font-size: 2rem; font-weight: 900; color: #1E293B; margin: 0 0 8px; letter-spacing: -0.5px; }
 .location-row { display: flex; align-items: center; gap: 6px; }
@@ -185,8 +208,22 @@ export default {
 .btn-refresh-loc { background: #f1f5f9; border: none; color: #64748b; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; transition: all 0.2s; margin-left: 8px; }
 .btn-refresh-loc:hover { background: #e2e8f0; color: #F97316; }
 
+/* Search Row with Toggle */
+.search-row { display: flex; gap: 12px; }
+.search-bar { flex: 1; }
 .search-bar input { width: 100%; padding: 14px 20px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 1rem; color: #1E293B; background: #fff; outline: none; transition: border-color 0.2s; box-sizing: border-box; }
 .search-bar input:focus { border-color: #F97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1); }
+
+.btn-toggle-view { background: #1E293B; color: #fff; border: none; padding: 0 24px; border-radius: 12px; font-weight: 800; font-size: 0.95rem; cursor: pointer; transition: background 0.2s; white-space: nowrap; }
+.btn-toggle-view:hover { background: #0F172A; }
+
+/* Layout Wrapper */
+.content-wrapper { display: flex; flex-direction: column; gap: 24px; }
+
+/* Map Container */
+.map-container-wrapper { width: 100%; height: 400px; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+/* Override ShopMap scoped height to fit this wrapper */
+.map-container-wrapper :deep(.map-container) { height: 100%; border: none; border-radius: 0; }
 
 /* Loading & Empty & Error States */
 .loading-state, .error-state { text-align: center; padding: 60px 20px; color: #64748b; }
@@ -233,5 +270,7 @@ export default {
 @media (max-width: 600px) {
   .header h1 { font-size: 1.6rem; }
   .shops-grid { grid-template-columns: 1fr; }
+  .search-row { flex-direction: column; }
+  .btn-toggle-view { padding: 14px 24px; width: 100%; }
 }
 </style>
