@@ -1,5 +1,7 @@
+import 'dotenv/config' // 👈 Add this line at the very top
 export default {
   ssr: false,
+
 
   head: {
     titleTemplate: '%s ',
@@ -28,9 +30,10 @@ export default {
 
    env: {
     API_BASE_URL: process.env.API_BASE_URL || 'https://swiftgasserve-8883698e.up.railway.app/api',
+    // 👇 This is now safe. GitHub won't block it because it's not a hardcoded token.
     MAPBOX_ACCESS_TOKEN: process.env.MAPBOX_ACCESS_TOKEN
   },
-
+  
   components: true,
 
   googleFonts: {
